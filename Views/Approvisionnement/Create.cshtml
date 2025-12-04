@@ -1,0 +1,154 @@
+@model Devoir_Csharp.Models.ViewModels.ApprovisionnementFormVM
+@{
+    ViewData["Title"] = "Nouvel approvisionnement";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Nouvel approvisionnement</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">← Retour à la liste</a>
+</div>
+
+<form asp-action="Create" method="post" id="appro-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h3>Informations générales</h3>
+
+            <div class="form-group">
+                <label asp-for="DateApprovisionnement">Date d'approvisionnement</label>
+                <input asp-for="DateApprovisionnement" type="date" class="form-control" />
+            </div>
+            
+            <div class="form-group">
+                <label asp-for="FournisseurId">Fournisseur</label>
+                <select asp-for="FournisseurId" class="form-control" 
+                        asp-items="@ViewBag.Fournisseurs">
+                    <option value="">Sélectionner un fournisseur</option>
+                </select>
+                <span asp-validation-for="FournisseurId" class="text-danger"></span>
+            </div>
+            
+            <div class="form-group">
+                <label>Référence</label>
+                <input type="text" value="Référence générée à la sauvegarde" disabled class="form-control" />
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <h3>Détails de l'approvisionnement</h3>
+            <div class="row">
+                <div class="col-12 form-group">
+                    <label>Article</label>
+                    <select id="select-article" class="form-control" 
+                            asp-items="@ViewBag.Articles">
+                        <option value="">Sélectionner un article</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-4 form-group">
+                    <label>Quantité</label>
+                    <input type="number" id="input-quantite" class="form-control" value="1" min="1" />
+                </div>
+                <div class="col-4 form-group">
+                    <label>Prix unitaire (FCFA)</label>
+                    <input type="number" id="input-prix-unitaire" class="form-control" step="0.01" value="0.00" min="0" />
+                </div>
+                <div class="col-4 form-group">
+                    <label>Montant</label>
+                    <input type="text" id="input-montant-total" class="form-control" disabled value="0.00" />
+                </div>
+            </div>
+            <button type="button" id="btn-add-article" class="btn btn-success mt-2">+ Ajouter un autre article</button>
+        </div>
+    </div>
+    
+    <hr />
+
+    <h3>Observations</h3>
+    <div class="form-group">
+        <textarea asp-for="Observations" class="form-control" rows="3"></textarea>
+    </div>
+
+    <h3 class="mt-4">Articles ajoutés</h3>
+    <table class="table" id="articles-table">
+        <thead><tr><th>Article</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="text-right">Total:</td><td id="grand-total" class="font-weight-bold">0 FCFA</td><td></td></tr></tfoot>
+    </table>
+
+    <div class="mt-4 text-right">
+        <button type="button" class="btn btn-secondary" onclick="window.location.href='@Url.Action("Index")'">Annuler</button>
+        <button type="submit" class="btn btn-primary" id="btn-enregistrer">Enregistrer l'approvisionnement</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        let ligneIndex = 0;
+        
+        function calculerTotaux() {
+            let total = 0;
+            $('#articles-table tbody tr').each(function() {
+                let montantValue = parseFloat($(this).find('input[name$=".Montant"]').val() || 0);
+                total += montantValue;
+            });
+            $('#grand-total').text(total.toLocaleString('fr-FR') + ' FCFA');
+        }
+
+        $('#btn-add-article').on('click', function() {
+            const articleId = $('#select-article').val();
+            const articleNom = $('#select-article option:selected').text();
+            const quantite = parseInt($('#input-quantite').val());
+            const prixUnitaire = parseFloat($('#input-prix-unitaire').val());
+            
+            if (!articleId || quantite <= 0) { alert("Veuillez sélectionner un article et la quantité."); return; }
+
+            const montant = quantite * prixUnitaire;
+            const newRow = `
+                <tr>
+                    <td>${articleNom}
+                        <input type="hidden" name="LignesSaisies[${ligneIndex}].ArticleId" value="${articleId}" />
+                    </td>
+                    <td>${quantite}
+                        <input type="hidden" name="LignesSaisies[${ligneIndex}].Quantite" value="${quantite}" />
+                    </td>
+                    <td>${prixUnitaire.toFixed(2)} FCFA
+                        <input type="hidden" name="LignesSaisies[${ligneIndex}].PrixUnitaire" value="${prixUnitaire}" />
+                        <input type="hidden" name="LignesSaisies[${ligneIndex}].Montant" value="${montant}" />
+                    </td>
+                    <td>${montant.toFixed(2)} FCFA</td>
+                    <td><button type="button" class="btn btn-sm btn-danger btn-remove">❌</button></td>
+                </tr>
+            `;
+
+            $('#articles-table tbody').append(newRow);
+            ligneIndex++;
+            calculerTotaux();
+
+            $('#select-article').val('');
+            $('#input-quantite').val(1);
+            $('#input-prix-unitaire').val(0.00);
+        });
+
+        $('#articles-table').on('click', '.btn-remove', function() {
+            $(this).closest('tr').remove();
+            calculerTotaux();
+        });
+
+        $('#input-quantite, #input-prix-unitaire').on('input', function() {
+            const qte = parseInt($('#input-quantite').val() || 0);
+            const prix = parseFloat($('#input-prix-unitaire').val() || 0);
+            $('#input-montant-total').val((qte * prix).toFixed(2));
+        });
+        
+        $(document).ready(function() {
+            const today = new Date().toISOString().split('T')[0];
+            $('#DateApprovisionnement').val(today);
+            $('#input-prix-unitaire').val(0.00);
+            calculerTotaux(); 
+        });
+    </script>
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

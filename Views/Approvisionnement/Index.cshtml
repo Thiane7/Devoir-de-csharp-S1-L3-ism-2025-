@@ -1,0 +1,51 @@
+@model List<Devoir_Csharp.Models.ViewModels.ApprovisionnementListVM>
+
+@{
+    ViewData["Title"] = "Gestion des Approvisionnements";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestion des Approvisionnements</h1>
+    <a asp-action="Create" class="btn btn-primary">+ Nouvel approvisionnement</a>
+</div>
+
+<div class="card p-3 mb-4">
+    <h3>Filtres et recherche</h3>
+    <a asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+</div>
+
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>Référence</th>
+            <th>Date</th>
+            <th>Fournisseur</th>
+            <th>Articles</th>
+            <th>Montant total</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Reference</td>
+                <td>@item.Date.ToString("dd/MM/yyyy")</td>
+                <td>@item.FournisseurNom</td>
+                <td><span class="badge bg-info text-dark">@item.NombreArticles articles</span></td>
+                <td>@item.MontantTotal.ToString("N0") FCFA</td>
+                <td>
+                    @{
+                        string badgeClass = item.Statut == "Reçu" ? "bg-success" : "bg-warning text-dark";
+                    }
+                    <span class="badge @badgeClass">@item.Statut</span>
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">✏️</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">🗑️</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
